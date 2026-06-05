@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>InsureCo — Test Report Dashboard</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #f1f5f9;
+    color: #1e293b;
+    min-height: 100vh;
+  }
+
+  /* ── header ── */
+  .header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 60%, #1e40af 100%);
+    color: #fff;
+    padding: 28px 40px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    box-shadow: 0 4px 20px rgba(0,0,0,.3);
+  }
+  .header-left h1 {
+    font-size: 1.55rem;
+    font-weight: 700;
+    letter-spacing: -.3px;
+  }
+  .header-left h1 span { color: #93c5fd; }
+  .header-meta {
+    margin-top: 4px;
+    font-size: .8rem;
+    opacity: .75;
+    display: flex;
+    gap: 18px;
+  }
+  .header-meta span::before { content: '● '; }
+  .run-badge {
+    padding: 8px 20px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: .85rem;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+  }
+  .run-badge.ok  { background: #22c55e; color: #052e16; }
+  .run-badge.fail{ background: #ef4444; color: #450a0a; }
+
+  /* ── main layout ── */
+  .main { max-width: 1280px; margin: 0 auto; padding: 32px 24px; }
+
+  /* ── summary cards ── */
+  .cards { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 24px; }
+  .card {
+    flex: 1 1 140px;
+    border-radius: 12px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    box-shadow: 0 1px 6px rgba(0,0,0,.08);
+    min-width: 120px;
+  }
+  .card-icon { font-size: 1.4rem; }
+  .card-value { font-size: 2rem; font-weight: 800; line-height: 1; }
+  .card-label { font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; opacity: .8; }
+
+  /* ── pass-rate bar ── */
+  .pass-rate-wrap {
+    background: #fff;
+    border-radius: 12px;
+    padding: 18px 22px;
+    margin-bottom: 24px;
+    box-shadow: 0 1px 6px rgba(0,0,0,.07);
+  }
+  .pass-rate-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .pass-rate-header span:first-child {
+    font-size: .78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    color: #64748b;
+  }
+  .pass-rate-pct {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: #991b1b;
+  }
+  .bar-bg {
+    height: 14px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    width: 0%;
+    background: linear-gradient(90deg,#ef4444,#f87171);
+    transition: width .6s ease;
+  }
+  .bar-segments {
+    display: flex;
+    gap: 18px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+  .seg {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: .75rem;
+    color: #475569;
+  }
+  .seg-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+  /* ── controls ── */
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .filter-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tab {
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1.5px solid #e2e8f0;
+    background: #fff;
+    font-size: .8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .15s;
+    color: #475569;
+  }
+  .tab:hover { border-color: #94a3b8; }
+  .tab.active { background: #1e40af; color: #fff; border-color: #1e40af; }
+  .search-wrap { margin-left: auto; position: relative; }
+  .search-wrap input {
+    padding: 7px 14px 7px 34px;
+    border-radius: 999px;
+    border: 1.5px solid #e2e8f0;
+    font-size: .82rem;
+    outline: none;
+    width: 240px;
+    transition: border-color .15s;
+    background: #fff;
+    color: #1e293b;
+  }
+  .search-wrap input:focus { border-color: #1e40af; }
+  .search-icon {
+    position: absolute;
+    left: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: .82rem;
+    color: #94a3b8;
+    pointer-events: none;
+  }
+
+  /* ── table ── */
+  .table-wrap {
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 1px 8px rgba(0,0,0,.08);
+    overflow: hidden;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  thead tr { background: #1e293b; }
+  thead th {
+    padding: 12px 14px;
+    text-align: left;
+    font-size: .72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    color: #94a3b8;
+    white-space: nowrap;
+  }
+  .row { border-bottom: 1px solid #f1f5f9; transition: background .1s; }
+  .row:last-child { border-bottom: none; }
+  .row:hover { background: #f8faff; }
+  .row[data-s="failed"]   { background: #fff5f5; }
+  .row[data-s="failed"]:hover { background: #fee2e2; }
+  .row[data-s="skipped"]  { background: #fffdf0; }
+  .row[data-s="timedOut"] { background: #fff8f0; }
+
+  td { padding: 12px 14px; vertical-align: top; }
+  .td-num { color: #94a3b8; font-size: .78rem; font-weight: 600; white-space: nowrap; }
+  .td-title { max-width: 420px; }
+  .ttl { font-size: .88rem; font-weight: 600; color: #1e293b; display: block; margin-bottom: 2px; }
+  .suite {
+    font-size: .72rem;
+    color: #64748b;
+    background: #f1f5f9;
+    border-radius: 4px;
+    padding: 1px 6px;
+    display: inline-block;
+    margin-top: 2px;
+  }
+  .retry {
+    font-size: .7rem;
+    font-weight: 700;
+    color: #b45309;
+    background: #fef3c7;
+    border-radius: 4px;
+    padding: 1px 5px;
+    margin-left: 6px;
+  }
+  .td-file {
+    font-size: .74rem;
+    color: #64748b;
+    font-family: 'Menlo', 'Consolas', monospace;
+    max-width: 260px;
+    word-break: break-all;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1.5px solid;
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .05em;
+    white-space: nowrap;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .td-dur { font-size: .78rem; color: #64748b; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .td-act { width: 36px; }
+  .expand {
+    background: none;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: .9rem;
+    color: #64748b;
+    padding: 2px 7px;
+    transition: all .1s;
+  }
+  .expand:hover { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+
+  /* ── error block ── */
+  .err-block {
+    margin-top: 8px;
+    border-left: 3px solid #fca5a5;
+    background: #fff5f5;
+    border-radius: 0 6px 6px 0;
+    padding: 10px 12px;
+  }
+  .err-block pre {
+    font-size: .73rem;
+    font-family: 'Menlo', 'Consolas', monospace;
+    color: #991b1b;
+    white-space: pre-wrap;
+    word-break: break-word;
+    line-height: 1.5;
+  }
+
+  /* ── empty state ── */
+  .no-results {
+    text-align: center;
+    padding: 48px 24px;
+    color: #94a3b8;
+    font-size: .9rem;
+    display: none;
+  }
+
+  /* ── footer ── */
+  .footer {
+    text-align: center;
+    padding: 20px;
+    font-size: .72rem;
+    color: #94a3b8;
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-left">
+    <h1>InsureCo <span>Test Report Dashboard</span></h1>
+    <div class="header-meta">
+      <span>Run: 5 Jun 2026, 12:44:13</span>
+      <span>Duration: 247.06s</span>
+      <span>Browser: Chromium</span>
+    </div>
+  </div>
+  <div class="run-badge fail">✗ Tests Failed</div>
+</header>
+
+<main class="main">
+
+  <!-- Summary cards -->
+  <div class="cards">
+      <div class="card" style="background:#f1f5f9">
+        <div class="card-icon" style="color:#0f172a">◎</div>
+        <div class="card-value" style="color:#0f172a">31</div>
+        <div class="card-label" style="color:#0f172a">Total</div>
+      </div>
+      <div class="card" style="background:#dcfce7">
+        <div class="card-icon" style="color:#166534">✓</div>
+        <div class="card-value" style="color:#166534">0</div>
+        <div class="card-label" style="color:#166534">Passed</div>
+      </div>
+      <div class="card" style="background:#fee2e2">
+        <div class="card-icon" style="color:#991b1b">✗</div>
+        <div class="card-value" style="color:#991b1b">31</div>
+        <div class="card-label" style="color:#991b1b">Failed</div>
+      </div>
+      <div class="card" style="background:#fef9c3">
+        <div class="card-icon" style="color:#854d0e">⊘</div>
+        <div class="card-value" style="color:#854d0e">0</div>
+        <div class="card-label" style="color:#854d0e">Skipped</div>
+      </div>
+      <div class="card" style="background:#ffedd5">
+        <div class="card-icon" style="color:#9a3412">⏱</div>
+        <div class="card-value" style="color:#9a3412">0</div>
+        <div class="card-label" style="color:#9a3412">Timed Out</div>
+      </div></div>
+
+  <!-- Pass-rate bar -->
+  <div class="pass-rate-wrap">
+    <div class="pass-rate-header">
+      <span>Pass Rate</span>
+      <span class="pass-rate-pct">0%</span>
+    </div>
+    <div class="bar-bg"><div class="bar-fill"></div></div>
+    <div class="bar-segments">
+      <div class="seg"><div class="seg-dot" style="background:#22c55e"></div>0 passed</div>
+      <div class="seg"><div class="seg-dot" style="background:#ef4444"></div>31 failed</div>
+      <div class="seg"><div class="seg-dot" style="background:#eab308"></div>0 skipped</div>
+      <div class="seg"><div class="seg-dot" style="background:#f97316"></div>0 timed out</div>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <div class="filter-tabs">
+      <button class="tab active" onclick="filter('all',this)">All <strong>31</strong></button>
+      <button class="tab" onclick="filter('passed',this)" style="--ac:#22c55e">Passed <strong>0</strong></button>
+      <button class="tab" onclick="filter('failed',this)" style="--ac:#ef4444">Failed <strong>31</strong></button>
+      <button class="tab" onclick="filter('skipped',this)" style="--ac:#eab308">Skipped <strong>0</strong></button>
+      
+    </div>
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input id="search" type="text" placeholder="Search tests…" oninput="applyFilters()">
+    </div>
+  </div>
+
+  <!-- Results table -->
+  <div class="table-wrap">
+    <table id="results-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Test</th>
+          <th>File</th>
+          <th>Status</th>
+          <th>Duration</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="tbody">
+      <tr class="row" data-s="failed" data-q="chromium › api\api-contracts.spec.ts › api contract tests › tc-27 transactions api returns exactly 10 records">
+        <td class="td-num">1</td>
+        <td class="td-title">
+          <span class="ttl">TC-27 transactions API returns exactly 10 records</span>
+          <span class="suite">API Contract Tests</span>
+          <div class="err-block" id="e1" style="display:none"><pre>Error: apiRequestContext.get: connect ECONNREFUSED ::1:8080
+Call log:
+  - → GET http://localhost:8080/api/transactions/recent?limit=10
+    - user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.7778.96 Safari/537.36
+    - accept: */*
+    - accept-encoding: gzip,deflate,br
+</pre></div>
+        </td>
+        <td class="td-file">tests/api/api-contracts.spec.ts</td>
+        <td class="td-status">
+          <span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5">
+            <span class="dot" style="background:#ef4444"></span>FAILED
+          </span>
+        </td>
+        <td class="td-dur">514ms</td>
+        <td class="td-act"><button class="expand" onclick="toggleErr(1)" title="Show error">▾</button></td>
+      </tr>
+      <tr class="row" data-s="failed" data-q="chromium › api\api-contracts.spec.ts › api contract tests › tc-28 category analysis api returns non-empty array with correct shape">
+        <td class="td-num">2</td>
+        <td class="td-title">
+          <span class="ttl">TC-28 category analysis API returns non-empty array with correct shape</span>
+          <span class="suite">API Contract Tests</span>
+          <div class="err-block" id="e2" style="display:none"><pre>Error: apiRequestContext.get: connect ECONNREFUSED ::1:8080
+Call log:
+  - → GET http://localhost:8080/api/analysis/by-category
+    - user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.7778.96 Safari/537.36
+    - accept: */*
+    - accept-encoding: gzip,deflate,br
+</pre></div>
+        </td>
+        <td class="td-file">tests/api/api-contracts.spec.ts</td>
+        <td class="td-status">
+          <span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5">
+            <span class="dot" style="background:#ef4444"></span>FAILED
+          </span>
+        </td>
+        <td class="td-dur">467ms</td>
+        <td class="td-act"><button class="expand" onclick="toggleErr(2)" title="Show error">▾</button></td>
+      </tr>
+      <tr class="row" data-s="failed" data-q="chromium › api\api-contracts.spec.ts › api contract tests › tc-26 overview api returns 200 with required fields">
+        <td class="td-num">3</td>
+        <td class="td-title">
+          <span class="ttl">TC-26 overview API returns 200 with required fields</span>
+          <span class="suite">API Contract Tests</span>
+          <div class="err-block" id="e3" style="display:none"><pre>Error: apiRequestContext.get: connect ECONNREFUSED ::1:8080
+Call log:
+  - → GET http://localhost:8080/api/overview
+    - user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.7778.96 Safari/537.36
+    - accept: */*
+    - accept-encoding: gzip,deflate,br
+</pre></div>
+        </td>
+        <td class="td-file">tests/api/api-contracts.spec.ts</td>
+        <td class="td-status">
+          <span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5">
+            <span class="dot" style="background:#ef4444"></span>FAILED
+          </span>
+        </td>
+        <td class="td-dur">559ms</td>
+        <td class="td-act"><button class="expand" onclick="toggleErr(3)" title="Show error">▾</button></td>
+      </tr>
+      <tr class="row" data-s="failed" data-q="chromium › api\api-contracts.spec.ts › api contract tests › tc-29 budget vs actual api returns data with budget and actual fields">
+        <td class="td-num">4</td>
+        <td class="td-title">
+          <span class="ttl">TC-29 budget vs actual API returns data with budget and actual fields</span>
+          <span class="suite">API Contract Tests</span>
+          <div class="err-block" id="e4" style="display:none"><pre>Error: apiRequestContext.get: connect ECONNREFUSED ::1:8080
+Call log:
+  - → GET http://localhost:8080/api/budget-vs-actual
+    - user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.7778.96 Safari/537.36
+    - accept: */*
+    - accept-encoding: gzip,deflate,br
+</pre></div>
+        </td>
+        <td class="td-file">tests/api/api-contracts.spec.ts</td>
+        <td class="td-status">
+          <span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5">
+            <span class="dot" style="background:#ef4444"></span>FAILED
+          </span>
+        </td>
+        <td class="td-dur">436ms</td>
+        <td class="td-act"><button class="expand" onclick="toggleErr(4)" title="Show error">▾</button></td>
+      </tr>
+      <tr class="row" data-s="failed" data-q="chromium › api\api-contracts.spec.ts › api contract tests › tc-30 claim history api returns paginated response shape">
+        <td class="td-num">5</td>
+        <td class="td-title">
+          <span class="ttl">TC-30 claim history API returns paginated response shape</span>
+          <span class="suite">API Contract Tests</span>
+          <div class="err-block" id="e5" style="display:none"><pre>Error: apiRequestContext.get: connect ECONNREFUSED ::1:8080
+Call log:
+  - → GET http://localhost:8080/api/policies/POL001/claims
+    - user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.7778.96 Safari/537.36
+    - accept: */*
+    - accept-encoding: gzip,deflate,br
+</pre></div>
+        </td>
+        <td class="td-file">tests/api/api-contracts.spec.ts</td>
+        <td class="td-status">
+          <span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5">
+            <span class="dot" style="background:#ef4444"></span>FAILED
+          </span>
+        </td>
+        <td class="td-dur">524ms</td>
+        <td class="td-act"><button class="expand" onclick="toggleErr(5)" title="Show error">▾</button></td>
+      </tr>
+      <tr class="row" data-s="failed" data-q="chromium › charts\charts-render.spec.ts › charts — render verification › tc-16 category pie chart renders with sector elements">
+        <td class="td-num">6</td>
+        <td class="td-title">
+          <span class="ttl">TC-16 Category Pie chart renders with sector elements</span>
+          <span class="suite">Charts — Render Verification</span>
+          <div class="err-block" id="e6" style="display:none"><pre>Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:4200/
+Call log:
+  - navigating to &quot;http://localhost:4200/&quot;, waiting until &quot;load&quot;
+</pre></div>
+        </td>
+        <td class="td-file">tests/charts/charts-render.spec.ts</td>
+        <td class="td-status">
+          <span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5">
+            <span class="dot" style="background:#ef4444"></span>FAILED
+          </span>
+        </td>
+        <td class="td-dur">16.98s</td>
+        <td class="td-act"><button class="expand" onclick="toggleErr(6)" title="Show error">▾</button></td>
+      </tr>
+      <tr class="row" data-s="failed" data-q="chromium › charts\charts-render.spec.ts › charts — render verification › tc-17 budget vs actual chart legend shows budget and actual series">
+        <td class="td-num">7</td>
+        <td class="td-title">
+          <span class="ttl">TC-17 Budget vs Actual chart legend shows Budget and Actual series</span>
+          <span class="suite">Charts — Render Verification</span>
+          <div class="err-block" id="e7" style="display:none"><pre>Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:4200/
+Call log:
+  - navigating to &quot;http://localhost:4200/&quot;, waiting until &quot;load&quot;
+</pre></div>
+        </td>
+        <td class="td-file">tests/charts/charts-render.spec.ts</td>
+        <td class="td-status">
+          <span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5">
+            <span class="dot" style="background:#ef4444"></span>FAILED
+          </span>
+        </td>
+        <td class="td-dur">22.45s</td>
+        <td class="td-act"><button class="expand" onclick="toggleErr(7)" title="Show error">▾</button></td>
+      </tr>
+      <tr class="row" data-s="failed" data-q="chromium › charts\charts-render.spec.ts › charts — render verification › tc-15 category analysis bar chart renders an svg">
+        <td class="td-num">8</td>
+        <td class="td-title">
+          <span class="ttl">TC-15 Category Analysis bar chart renders an SVG</span>
+          <span class="suite">Charts — Render Verification</span>
+          <div class="err-block" id="e8" style="display:none"><pre>Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:4200/
+Call log:
+  - navigating to &quot;http://localhost:4200/&quot;, waiting until &quot;load&quot;
+</pre></div>
+        </td>
+        <td class="td-file">tests/charts/charts-render.spec.ts</td>
+        <td class="td-status">
+          <span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5">
+            <span class="dot" style="background:#ef4444"></span>FAILED
+          </span>
+        </td>
+        <td class="td-dur">21.36s</td>
+        <td class="td-act"><button class="expand" onclick="toggleErr(8)" title="Show error">▾</button></td>
+      </tr>
+      <tr class="row" data-s="failed" data-q="chromium › charts\charts-render.spec.ts › charts — render verification › tc-18 chart card titles are visible">
+        <td class="td-num">9</td>
+        <td class="td-title">
+          <span class="ttl">TC-18 chart card titles are visible</span>
+          <span class="suite">Charts — Render Verification</span>
+          <div class="err-block" id="e9" style="display:none"><pre>Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:4200/
+Call log:
+  - navigating to &quot;http://localhost:4200/&quot;, waiting until &quot;load&quot;
+</pre></div>
+        </td>
+        <td class="td-file">tests/charts/charts-render.spec.ts</td>
+        <td class="td-status">
+          <span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5">
+            <span class="dot" style="background:#ef4444"></span>FAILED
+          </span>
+        </td>
+        <td class="td-dur">22.12s</td>
+        <td class="td-act"><button class="expand" onclick="toggleErr(9)" title="Show error">▾</button></td>
+      </tr>
+      <tr class="row" data-s="failed" data-q="chromium › claims\claim-history.spec.ts › claim history panel › tc-20 claim history table headers are correct">
+        <td class="td-num">10</td>
+        <td class="td-title">
+          <span class="ttl">TC-20 Claim History table headers are correct</span>
+          <span class="suite">Claim History Panel</span>
+          <div class="err-block" id="e10" style="display:none"><pre>Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:4200/
+Call log:
+  - navigating to &quot;http://localhost:4200/&quot;, waiting until &quot;load&quot;
+</pre></div>
+        </td>
+        <td class="td-file">tests/claims/claim-history.spec.ts</td>
+        <td class="td-status">
+          <span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5">
+            <span class="dot" style="background:#ef4444"></span>FAILED
+          </span>
+        </td>
+        <td class="td-dur">18.51s</td>
+        <td class="td-act"><button class="expand" onclick="toggleErr(10)" title="Show error">▾</button></td>
+      </tr>
+      <tr class="row" data-s="failed" data-q="chromium › claims\claim-history.spec.ts › claim history panel › tc-19 claim history card subtitle contains pol001">
+        <td class="td-num">11</td>
+        <td class="td-title">
+          <span class="ttl">TC-19 Claim History card subtitle contains POL001</span>
+          <span class="suite">Claim History Panel</span>
+          <div class="err-block" id="e11" style="display:none"><pre>Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:4200/
+Call log:
+  - navigating to &quot;http://localhost:4200/&quot;, waiting until &quot;load&quot;
+</pre></div>
+        </td>
+        <td class="td-file">tests/claims/claim-history.spec.ts</td>
+        <td class="td-status">
+          <span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5">
+            <span class="dot" style="background:#ef4444"></span>FAILED
+          </span>
+        </td>
+        <td class="td-dur">22.81s</td>
+        <td class="td-act"><button class="expand" onclick="toggleErr(11)" title="Show error">▾</button></td>
+      </tr>
+      <tr class="row" data-s="failed" data-q="chromium › claims\claim-history.spec.ts › claim history panel › tc-21 claim history table has at least one row">
+        <td class="td-num">12</td>
+        <td class="td-title">
+          <span class="ttl">TC-21 Claim History table has at least one row</span>
+          <span class="suite">Claim History Panel</span>
+          <div class="err-block" id="e12" style="display:none"><pre>Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:4200/
+Call log:
+  - navigating to &quot;http://localhost:4200/&quot;, waiting until &quot;load&quot;
+</pre></div>
+        </td>
+        <td class="td-file">tests/claims/claim-history.spec.ts</td>
+        <td class="td-status">
+          <span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5">
+            <span class="dot" style="background:#ef4444"></span>FAILED
+          </span>
+        </td>
+        <td class="td-dur">14.14s</td>
+        <td class="td-act"><button class="expand" onclick="toggleErr(12)" title="Show error">▾</button></td>
+      </tr>
+      <tr class="row" data-s="failed" data-q="chromium › kpi\policy-overview.spec.ts › kpi cards — policy overview › tc-06 total premium value matches currency format">
+        <td class="td-num">13</td>
+        <td class="td-title">
+          <span class="ttl">TC-06 Total Premium value matches currency format</span>
+          <span class="suite">KPI Cards — Policy Overview</span>
+          <div class="err-block" id="e13" style="display:none"><pre>Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:4200/
+Call log:
+  - navigating to &quot;http://localhost:4200/&quot;, waiting until &quot;load&quot;
+</pre></div>
+        </td>
+        <td class="td-file">tests/kpi/policy-overview.spec.ts</td>
+        <td class="td-status">
+          <span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5">
+            <span class="dot" style="background:#ef4444"></span>FAILED
+          </span>
+        </td>
+        <td class="td-dur">13.71s</td>
+        <td class="td-act"><button class="expand" onclick="toggleErr(13)" title="Show error">▾</button></td>
+      </tr>
+      <tr class="row" data-s="failed" data-q="chromium › kpi\policy-overview.spec.ts › kpi cards — policy overview › tc-05 total policies card shows a numeric value">
+        <td class="td-num">14</td>
+        <td class="td-title">
+          <span class="ttl">TC-05 Total Policies card shows a numeric value</span>
+          <span class="suite">KPI Cards — Policy Overview</span>
+          <div class="err-block" id="e14" style="display:none"><pre>Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:4200/
+Call log:
+  - navigating to &quot;http://localhost:4200/&quot;, waiting until &quot;load&quot;
+</pre></div>
+        </td>
+        <td class="td-file">tests/kpi/policy-overview.spec.ts</td>
+        <td class="td-status">
+          <span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5">
+            <span class="dot" style="background:#ef4444"></span>FAILED
+          </span>
+        </td>
+        <td class="td-dur">12.89s</td>
+        <td class="td-act"><button class="expand" onclick="toggleErr(14)" title="Show error">▾</button></td>
+      </tr>
+      <tr class="row" data-s="failed" data-q="chromium › claims\claim-history.spec.ts › claim history panel › tc-22 claim history status badges only contain expected values">
+        <td class="td-num">15</td>
+        <td class="td-title">
+          <span class="ttl">TC-22 Claim History status badges only contain expected values</span>
+          <span class="suite">Claim History Panel</span>
+          <div class="err-block" id="e15" style="display:none"><pre>Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:4200/
+Call log:
+  - navigating to &quot;http://localhost:4200/&quot;, waiting until &quot;load&quot;
+</pre></div>
+        </td>
+        <td class="td-file">tests/claims/claim-history.spec.ts</td>
+        <td class="td-status">
+          <span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5">
+            <span class="dot" style="background:#ef4444"></span>FAILED
+          </span>
+        </td>
+        <td class="td-dur">14.42s</td>
+        <td class="td-act"><button class="expand" onclick="toggleErr(15)" title="Show error">▾</button></td>
+      </tr>
+      <tr class="row" data-s="failed" data-q="chromium › kpi\policy-overview.spec.ts › kpi cards — policy overview › tc-04 all six kpi card labels are visible">
+        <td class="td-num">16</td>
+        <td class="td-title">
+          <span class="ttl">TC-04 all six KPI card labels are visible</span>
+          <span class="suite">KPI Cards — Policy Overview</span>
+          <div class="err-block" id="e16" style="display:none"><pre>Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:4200/
+Call log:
+  - navigating to &quot;http://localhost:4200/&quot;, waiting until &quot;load&quot;
+</pre></div>
+        </td>
+        <td class="td-file">tests/kpi/policy-overview.spec.ts</td>
+        <td class="td-status">
+          <span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5">
+            <span class="dot" style="background:#ef4444"></span>FAILED
+          </span>
+        </td>
+        <td class="td-dur">14.95s</td>
+        <td class="td-act"><button class="expand" onclick="toggleErr(16)" title="Show error">▾</button></td>
+      </tr>
+      <tr class="row" data-s="failed" data-q="chromium › claims\claim-history.spec.ts › claim history panel › tc-23 empty state message shown when policy has no claims">
+        <td class="td-num">17</td>
+        <td class="td-title">
+          <span class="ttl">TC-23 empty state message shown when policy has no claims</span>
+          <span class="suite">Claim History Panel</span>
+          <div class="err-block" id="e17" style="display:none"><pre>Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:4200/
+Call log:
+  - navigating to &quot;http://localhost:4200/&quot;, waiting until &quot;load&quot;
+</pre></div>
+        </td>
+        <td class="td-file">tests/claims/claim-history.spec.ts</td>
+        <td class="td-status">
+          <span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5">
+            <span class="dot" style="background:#ef4444"></span>FAILED
+          </span>
+        </td>
+        <td class="td-dur">20.56s</td>
+        <td class="td-act"><button class="expand" onclick="toggleErr(17)" title="Show error">▾</button></td>
+      </tr>
+      <tr class="row" data-s="failed" data-q="chromium › kpi\policy-overview.spec.ts › kpi cards — policy overview › tc-07 claims ratio card is colour-coded based on ratio">
+        <td class="td-num">18</td>
+        <td class="td-title">
+          <span class="ttl">TC-07 Claims Ratio card is colour-coded based on ratio</span>
+          <span class="suite">KPI Cards — Policy Overview</span>
+          <div class="err-block" id="e18" style="display:none"><pre>Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:4200/
+Call log:
+  - navigating to &quot;http://localhost:4200/&quot;, waiting until &quot;load&quot;
+</pre></div>
+        </td>
+        <td class="td-file">tests/kpi/policy-overview.spec.ts</td>
+        <td class="td-status">
+          <span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5">
+            <span class="dot" style="background:#ef4444"></span>FAILED
+          </span>
+        </td>
+        <td class="td-dur">21.39s</td>
+        <td class="td-act"><button class="expand" onclick="toggleErr(18)" title="Show error">▾</button></td>
+      </tr>
+      <tr class="row" data-s="failed" data-q="chromium › kpi\policy-overview.spec.ts › kpi cards — policy overview › tc-08 total policies card has hint text containing &quot;active&quot;">
+        <td class="td-num">19</td>
+        <td class="td-title">
+          <span class="ttl">TC-08 Total Policies card has hint text containing &quot;active&quot;</span>
+          <span class="suite">KPI Cards — Policy Overview</span>
+          <div class="err-block" id="e19" style="display:none"><pre>Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:4200/
+Call log:
+  - navigating to &quot;http://localhost:4200/&quot;, waiting until &quot;load&quot;
+</pre></div>
+        </td>
+        <td class="td-file">tests/kpi/policy-overview.spec.ts</td>
+        <td class="td-status">
+          <span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5">
+            <span class="dot" style="background:#ef4444"></span>FAILED
+          </span>
+        </td>
+        <td class="td-dur">14.87s</td>
+        <td class="td-act"><button class="expand" onclick="toggleErr(19)" title="Show error">▾</button></td>
+      </tr>
+      <tr class="row" data-s="failed" data-q="chromium › kpi\policy-overview.spec.ts › kpi cards — policy overview › tc-09 no loading spinner visible after data loads">
+        <td class="td-num">20</td>
+        <td class="td-title">
+          <span class="ttl">TC-09 no loading spinner visible after data loads</span>
+          <span class="suite">KPI Cards — Policy Overview</span>
+          <div class="err-block" id="e20" style="display:none"><pre>Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:4200/
+Call log:
+  - navigating to &quot;http://localhost:4200/&quot;, waiting until &quot;load&quot;
+</pre></div>
+        </td>
+        <td class="td-file">tests/kpi/policy-overview.spec.ts</td>
+        <td class="td-status">
+          <span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5">
+            <span class="dot" style="background:#ef4444"></span>FAILED
+          </span>
+        </td>
+        <td class="td-dur">14.00s</td>
+        <td class="td-act"><button class="expand" onclick="toggleErr(20)" title="Show error">▾</button></td>
+      </tr>
+      <tr class="row" data-s="failed" data-q="chromium › policy-count.spec.ts › recent transactions table shows exactly 10 policies">
+        <td class="td-num">21</td>
+        <td class="td-title">
+          <span class="ttl">recent transactions table shows exactly 10 policies</span>
+          <span class="suite">policy-count.spec.ts</span>
+          <div class="err-block" id="e21" style="display:none"><pre>Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:4200/
+Call log:
+  - navigating to &quot;http://localhost:4200/&quot;, waiting until &quot;load&quot;
+</pre></div>
+        </td>
+        <td class="td-file">tests/policy-count.spec.ts</td>
+        <td class="td-status">
+          <span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5">
+            <span class="dot" style="background:#ef4444"></span>FAILED
+          </span>
+        </td>
+        <td class="td-dur">23.32s</td>
+        <td class="td-act"><button class="expand" onclick="toggleErr(21)" title="Show error">▾</button></td>
+      </tr>
+      <tr class="row" data-s="failed" data-q="chromium › smoke\page-load.spec.ts › smoke — page load &amp; layout › tc-01 page loads with no console errors">
+        <td class="td-num">22</td>
+        <td class="td-title">
+          <span class="ttl">TC-01 page loads with no console errors</span>
+          <span class="suite">Smoke — Page Load &amp; Layout</span>
+          <div class="err-block" id="e22" style="display:none"><pre>Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:4200/
+Call log:
+  - navigating to &quot;http://localhost:4200/&quot;, waiting until &quot;load&quot;
+</pre></div>
+        </td>
+        <td class="td-file">tests/smoke/page-load.spec.ts</td>
+        <td class="td-status">
+          <span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5">
+            <span class="dot" style="background:#ef4444"></span>FAILED
+          </span>
+        </td>
+        <td class="td-dur">22.24s</td>
+        <td class="td-act"><button class="expand" onclick="toggleErr(22)" title="Show error">▾</button></td>
+      </tr>
+      <tr class="row" data-s="failed" data-q="chromium › smoke\page-load.spec.ts › smoke — page load &amp; layout › tc-03 all six dashboard sections are present">
+        <td class="td-num">23</td>
+        <td class="td-title">
+          <span class="ttl">TC-03 all six dashboard sections are present</span>
+          <span class="suite">Smoke — Page Load &amp; Layout</span>
+          <div class="err-block" id="e23" style="display:none"><pre>Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:4200/
+Call log:
+  - navigating to &quot;http://localhost:4200/&quot;, waiting until &quot;load&quot;
+</pre></div>
+        </td>
+        <td class="td-file">tests/smoke/page-load.spec.ts</td>
+        <td class="td-status">
+          <span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5">
+            <span class="dot" style="background:#ef4444"></span>FAILED
+          </span>
+        </td>
+        <td class="td-dur">12.36s</td>
+        <td class="td-act"><button class="expand" onclick="toggleErr(23)" title="Show error">▾</button></td>
+      </tr>
+      <tr class="row" data-s="failed" data-q="chromium › theme\theme-toggle.spec.ts › theme toggle › tc-24 clicking theme toggle applies dark class to html element">
+        <td class="td-num">24</td>
+        <td class="td-title">
+          <span class="ttl">TC-24 clicking theme toggle applies dark class to html element</span>
+          <span class="suite">Theme Toggle</span>
+          <div class="err-block" id="e24" style="display:none"><pre>Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:4200/
+Call log:
+  - navigating to &quot;http://localhost:4200/&quot;, waiting until &quot;load&quot;
+</pre></div>
+        </td>
+        <td class="td-file">tests/theme/theme-toggle.spec.ts</td>
+        <td class="td-status">
+          <span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5">
+            <span class="dot" style="background:#ef4444"></span>FAILED
+          </span>
+        </td>
+        <td class="td-dur">14.83s</td>
+        <td class="td-act"><button class="expand" onclick="toggleErr(24)" title="Show error">▾</button></td>
+      </tr>
+      <tr class="row" data-s="failed" data-q="chromium › theme\theme-toggle.spec.ts › theme toggle › tc-25 clicking theme toggle twice restores light mode">
+        <td class="td-num">25</td>
+        <td class="td-title">
+          <span class="ttl">TC-25 clicking theme toggle twice restores light mode</span>
+          <span class="suite">Theme Toggle</span>
+          <div class="err-block" id="e25" style="display:none"><pre>Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:4200/
+Call log:
+  - navigating to &quot;http://localhost:4200/&quot;, waiting until &quot;load&quot;
+</pre></div>
+        </td>
+        <td class="td-file">tests/theme/theme-toggle.spec.ts</td>
+        <td class="td-status">
+          <span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5">
+            <span class="dot" style="background:#ef4444"></span>FAILED
+          </span>
+        </td>
+        <td class="td-dur">14.08s</td>
+        <td class="td-act"><button class="expand" onclick="toggleErr(25)" title="Show error">▾</button></td>
+      </tr>
+      <tr class="row" data-s="failed" data-q="chromium › smoke\page-load.spec.ts › smoke — page load &amp; layout › tc-02 header shows title and subtitle">
+        <td class="td-num">26</td>
+        <td class="td-title">
+          <span class="ttl">TC-02 header shows title and subtitle</span>
+          <span class="suite">Smoke — Page Load &amp; Layout</span>
+          <div class="err-block" id="e26" style="display:none"><pre>Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:4200/
+Call log:
+  - navigating to &quot;http://localhost:4200/&quot;, waiting until &quot;load&quot;
+</pre></div>
+        </td>
+        <td class="td-file">tests/smoke/page-load.spec.ts</td>
+        <td class="td-status">
+          <span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5">
+            <span class="dot" style="background:#ef4444"></span>FAILED
+          </span>
+        </td>
+        <td class="td-dur">17.92s</td>
+        <td class="td-act"><button class="expand" onclick="toggleErr(26)" title="Show error">▾</button></td>
+      </tr>
+      <tr class="row" data-s="failed" data-q="chromium › transactions\recent-transactions.spec.ts › recent transactions table › tc-12 each row has a claim number matching pol-xxxxx pattern">
+        <td class="td-num">27</td>
+        <td class="td-title">
+          <span class="ttl">TC-12 each row has a claim number matching POL-XXXXX pattern</span>
+          <span class="suite">Recent Transactions Table</span>
+          <div class="err-block" id="e27" style="display:none"><pre>Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:4200/
+Call log:
+  - navigating to &quot;http://localhost:4200/&quot;, waiting until &quot;load&quot;
+</pre></div>
+        </td>
+        <td class="td-file">tests/transactions/recent-transactions.spec.ts</td>
+        <td class="td-status">
+          <span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5">
+            <span class="dot" style="background:#ef4444"></span>FAILED
+          </span>
+        </td>
+        <td class="td-dur">13.50s</td>
+        <td class="td-act"><button class="expand" onclick="toggleErr(27)" title="Show error">▾</button></td>
+      </tr>
+      <tr class="row" data-s="failed" data-q="chromium › transactions\recent-transactions.spec.ts › recent transactions table › tc-10 table has correct column headers">
+        <td class="td-num">28</td>
+        <td class="td-title">
+          <span class="ttl">TC-10 table has correct column headers</span>
+          <span class="suite">Recent Transactions Table</span>
+          <div class="err-block" id="e28" style="display:none"><pre>Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:4200/
+Call log:
+  - navigating to &quot;http://localhost:4200/&quot;, waiting until &quot;load&quot;
+</pre></div>
+        </td>
+        <td class="td-file">tests/transactions/recent-transactions.spec.ts</td>
+        <td class="td-status">
+          <span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5">
+            <span class="dot" style="background:#ef4444"></span>FAILED
+          </span>
+        </td>
+        <td class="td-dur">19.79s</td>
+        <td class="td-act"><button class="expand" onclick="toggleErr(28)" title="Show error">▾</button></td>
+      </tr>
+      <tr class="row" data-s="failed" data-q="chromium › transactions\recent-transactions.spec.ts › recent transactions table › tc-11 table contains exactly 10 rows">
+        <td class="td-num">29</td>
+        <td class="td-title">
+          <span class="ttl">TC-11 table contains exactly 10 rows</span>
+          <span class="suite">Recent Transactions Table</span>
+          <div class="err-block" id="e29" style="display:none"><pre>Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:4200/
+Call log:
+  - navigating to &quot;http://localhost:4200/&quot;, waiting until &quot;load&quot;
+</pre></div>
+        </td>
+        <td class="td-file">tests/transactions/recent-transactions.spec.ts</td>
+        <td class="td-status">
+          <span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5">
+            <span class="dot" style="background:#ef4444"></span>FAILED
+          </span>
+        </td>
+        <td class="td-dur">12.37s</td>
+        <td class="td-act"><button class="expand" onclick="toggleErr(29)" title="Show error">▾</button></td>
+      </tr>
+      <tr class="row" data-s="failed" data-q="chromium › transactions\recent-transactions.spec.ts › recent transactions table › tc-13 status badges have correct colour classes">
+        <td class="td-num">30</td>
+        <td class="td-title">
+          <span class="ttl">TC-13 status badges have correct colour classes</span>
+          <span class="suite">Recent Transactions Table</span>
+          <div class="err-block" id="e30" style="display:none"><pre>Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:4200/
+Call log:
+  - navigating to &quot;http://localhost:4200/&quot;, waiting until &quot;load&quot;
+</pre></div>
+        </td>
+        <td class="td-file">tests/transactions/recent-transactions.spec.ts</td>
+        <td class="td-status">
+          <span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5">
+            <span class="dot" style="background:#ef4444"></span>FAILED
+          </span>
+        </td>
+        <td class="td-dur">11.32s</td>
+        <td class="td-act"><button class="expand" onclick="toggleErr(30)" title="Show error">▾</button></td>
+      </tr>
+      <tr class="row" data-s="failed" data-q="chromium › transactions\recent-transactions.spec.ts › recent transactions table › tc-14 all amount cells are currency-formatted">
+        <td class="td-num">31</td>
+        <td class="td-title">
+          <span class="ttl">TC-14 all amount cells are currency-formatted</span>
+          <span class="suite">Recent Transactions Table</span>
+          <div class="err-block" id="e31" style="display:none"><pre>Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:4200/
+Call log:
+  - navigating to &quot;http://localhost:4200/&quot;, waiting until &quot;load&quot;
+</pre></div>
+        </td>
+        <td class="td-file">tests/transactions/recent-transactions.spec.ts</td>
+        <td class="td-status">
+          <span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5">
+            <span class="dot" style="background:#ef4444"></span>FAILED
+          </span>
+        </td>
+        <td class="td-dur">10.63s</td>
+        <td class="td-act"><button class="expand" onclick="toggleErr(31)" title="Show error">▾</button></td>
+      </tr></tbody>
+    </table>
+    <div class="no-results" id="no-results">No tests match the current filter.</div>
+  </div>
+
+</main>
+
+<footer class="footer">Generated by DashboardReporter · InsureCo Policy Dashboard · 5 Jun 2026, 12:44:13</footer>
+
+<script>
+  const DATA = [{"i":1,"s":"failed","q":"chromium › api\\api-contracts.spec.ts › api contract tests › tc-27 transactions api returns exactly 10 records"},{"i":2,"s":"failed","q":"chromium › api\\api-contracts.spec.ts › api contract tests › tc-28 category analysis api returns non-empty array with correct shape"},{"i":3,"s":"failed","q":"chromium › api\\api-contracts.spec.ts › api contract tests › tc-26 overview api returns 200 with required fields"},{"i":4,"s":"failed","q":"chromium › api\\api-contracts.spec.ts › api contract tests › tc-29 budget vs actual api returns data with budget and actual fields"},{"i":5,"s":"failed","q":"chromium › api\\api-contracts.spec.ts › api contract tests › tc-30 claim history api returns paginated response shape"},{"i":6,"s":"failed","q":"chromium › charts\\charts-render.spec.ts › charts — render verification › tc-16 category pie chart renders with sector elements"},{"i":7,"s":"failed","q":"chromium › charts\\charts-render.spec.ts › charts — render verification › tc-17 budget vs actual chart legend shows budget and actual series"},{"i":8,"s":"failed","q":"chromium › charts\\charts-render.spec.ts › charts — render verification › tc-15 category analysis bar chart renders an svg"},{"i":9,"s":"failed","q":"chromium › charts\\charts-render.spec.ts › charts — render verification › tc-18 chart card titles are visible"},{"i":10,"s":"failed","q":"chromium › claims\\claim-history.spec.ts › claim history panel › tc-20 claim history table headers are correct"},{"i":11,"s":"failed","q":"chromium › claims\\claim-history.spec.ts › claim history panel › tc-19 claim history card subtitle contains pol001"},{"i":12,"s":"failed","q":"chromium › claims\\claim-history.spec.ts › claim history panel › tc-21 claim history table has at least one row"},{"i":13,"s":"failed","q":"chromium › kpi\\policy-overview.spec.ts › kpi cards — policy overview › tc-06 total premium value matches currency format"},{"i":14,"s":"failed","q":"chromium › kpi\\policy-overview.spec.ts › kpi cards — policy overview › tc-05 total policies card shows a numeric value"},{"i":15,"s":"failed","q":"chromium › claims\\claim-history.spec.ts › claim history panel › tc-22 claim history status badges only contain expected values"},{"i":16,"s":"failed","q":"chromium › kpi\\policy-overview.spec.ts › kpi cards — policy overview › tc-04 all six kpi card labels are visible"},{"i":17,"s":"failed","q":"chromium › claims\\claim-history.spec.ts › claim history panel › tc-23 empty state message shown when policy has no claims"},{"i":18,"s":"failed","q":"chromium › kpi\\policy-overview.spec.ts › kpi cards — policy overview › tc-07 claims ratio card is colour-coded based on ratio"},{"i":19,"s":"failed","q":"chromium › kpi\\policy-overview.spec.ts › kpi cards — policy overview › tc-08 total policies card has hint text containing \"active\""},{"i":20,"s":"failed","q":"chromium › kpi\\policy-overview.spec.ts › kpi cards — policy overview › tc-09 no loading spinner visible after data loads"},{"i":21,"s":"failed","q":"chromium › policy-count.spec.ts › recent transactions table shows exactly 10 policies"},{"i":22,"s":"failed","q":"chromium › smoke\\page-load.spec.ts › smoke — page load & layout › tc-01 page loads with no console errors"},{"i":23,"s":"failed","q":"chromium › smoke\\page-load.spec.ts › smoke — page load & layout › tc-03 all six dashboard sections are present"},{"i":24,"s":"failed","q":"chromium › theme\\theme-toggle.spec.ts › theme toggle › tc-24 clicking theme toggle applies dark class to html element"},{"i":25,"s":"failed","q":"chromium › theme\\theme-toggle.spec.ts › theme toggle › tc-25 clicking theme toggle twice restores light mode"},{"i":26,"s":"failed","q":"chromium › smoke\\page-load.spec.ts › smoke — page load & layout › tc-02 header shows title and subtitle"},{"i":27,"s":"failed","q":"chromium › transactions\\recent-transactions.spec.ts › recent transactions table › tc-12 each row has a claim number matching pol-xxxxx pattern"},{"i":28,"s":"failed","q":"chromium › transactions\\recent-transactions.spec.ts › recent transactions table › tc-10 table has correct column headers"},{"i":29,"s":"failed","q":"chromium › transactions\\recent-transactions.spec.ts › recent transactions table › tc-11 table contains exactly 10 rows"},{"i":30,"s":"failed","q":"chromium › transactions\\recent-transactions.spec.ts › recent transactions table › tc-13 status badges have correct colour classes"},{"i":31,"s":"failed","q":"chromium › transactions\\recent-transactions.spec.ts › recent transactions table › tc-14 all amount cells are currency-formatted"}];
+  let currentStatus = 'all';
+
+  function filter(status, btn) {
+    currentStatus = status;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    applyFilters();
+  }
+
+  function applyFilters() {
+    const q = document.getElementById('search').value.toLowerCase().trim();
+    const rows = document.querySelectorAll('#tbody .row');
+    let visible = 0;
+
+    rows.forEach(row => {
+      const s = row.dataset.s;
+      const title = row.dataset.q;
+      const statusOk = currentStatus === 'all' || s === currentStatus;
+      const searchOk = !q || title.includes(q);
+      const show = statusOk && searchOk;
+      row.style.display = show ? '' : 'none';
+      if (show) visible++;
+    });
+
+    document.getElementById('no-results').style.display = visible === 0 ? 'block' : 'none';
+  }
+
+  function toggleErr(id) {
+    const el = document.getElementById('e' + id);
+    const btn = el.previousElementSibling;
+    const open = el.style.display === 'none';
+    el.style.display = open ? 'block' : 'none';
+    btn.textContent = open ? '▴' : '▾';
+  }
+</script>
+
+</body>
+</html>
